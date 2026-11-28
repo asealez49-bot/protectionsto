@@ -1,15 +1,17 @@
 package usa.liez;
 
 import cn.nukkit.plugin.PluginBase;
-import me.hteppl.data.database.SQLiteDatabase;
 import org.sql2o.Connection;
 import org.sql2o.Sql2o;
+
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
 public class DatabaseManager {
     private final PluginBase plugin;
-    private SQLiteDatabase database;
+    private Sql2o sql2o;
+    private boolean available = false;
 
     public DatabaseManager(PluginBase plugin) {
         this.plugin = plugin;
@@ -18,19 +20,22 @@ public class DatabaseManager {
 
     private void initializeDatabase() {
         try {
-            // Создаем папку для данных если её нет
             if (!plugin.getDataFolder().exists()) {
                 plugin.getDataFolder().mkdirs();
             }
 
-            // Инициализируем SQLite базу данных через DataManager
-            this.database = new SQLiteDatabase("bladeprotect");
+            File dbFile = new File(plugin.getDataFolder(), "bladeprotect.db");
 
-            // Создаем таблицы
+            this.sql2o = new Sql2o(
+                    "jdbc:sqlite:" + dbFile.getAbsolutePath(),
+                    null, null
+            );
+
             createTables();
-
+            available = true;
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при инициализации базы данных: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -70,76 +75,70 @@ public class DatabaseManager {
                 region_key TEXT NOT NULL,
                 member_name TEXT NOT NULL,
                 added_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(region_key, member_name),
-                FOREIGN KEY (region_key) REFERENCES regions(region_key) ON DELETE CASCADE
+                UNIQUE(region_key, member_name)
             )
             """;
 
-        try {
-            database.executeScheme(createBlocksTable);
-            database.executeScheme(createRegionsTable);
-            database.executeScheme(createRegionMembersTable);
+        try (Connection connection = sql2o.open()) {
+            connection.createQuery(createBlocksTable).executeUpdate();
+            connection.createQuery(createRegionsTable).executeUpdate();
+            connection.createQuery(createRegionMembersTable).executeUpdate();
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при создании таблиц: " + e.getMessage());
         }
     }
 
-    // Методы для работы с блоками
+    // ===== Блоки =====
+
     public void saveBlock(int x, int y, int z, String world, String blockId, int blockData, String placedBy) {
-        if (database == null) {
-            return;
-        }
+        if (!available) return;
 
         String sql = "INSERT OR REPLACE INTO blocks (x, y, z, world, block_id, block_data, placed_by) VALUES (:x, :y, :z, :world, :blockId, :blockData, :placedBy)";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             connection.createQuery(sql)
-                .addParameter("x", x)
-                .addParameter("y", y)
-                .addParameter("z", z)
-                .addParameter("world", world)
-                .addParameter("blockId", blockId)
-                .addParameter("blockData", blockData)
-                .addParameter("placedBy", placedBy)
-                .executeUpdate();
+                    .addParameter("x", x)
+                    .addParameter("y", y)
+                    .addParameter("z", z)
+                    .addParameter("world", world)
+                    .addParameter("blockId", blockId)
+                    .addParameter("blockData", blockData)
+                    .addParameter("placedBy", placedBy)
+                    .executeUpdate();
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при сохранении блока: " + e.getMessage());
         }
     }
 
     public void removeBlock(int x, int y, int z, String world) {
-        if (database == null) {
-            return;
-        }
+        if (!available) return;
 
         String sql = "DELETE FROM blocks WHERE x = :x AND y = :y AND z = :z AND world = :world";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             connection.createQuery(sql)
-                .addParameter("x", x)
-                .addParameter("y", y)
-                .addParameter("z", z)
-                .addParameter("world", world)
-                .executeUpdate();
+                    .addParameter("x", x)
+                    .addParameter("y", y)
+                    .addParameter("z", z)
+                    .addParameter("world", world)
+                    .executeUpdate();
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при удалении блока: " + e.getMessage());
         }
     }
 
     public boolean isBlockExists(int x, int y, int z, String world) {
-        if (database == null) {
-            return false;
-        }
+        if (!available) return false;
 
         String sql = "SELECT COUNT(*) FROM blocks WHERE x = :x AND y = :y AND z = :z AND world = :world";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             Integer count = connection.createQuery(sql)
-                .addParameter("x", x)
-                .addParameter("y", y)
-                .addParameter("z", z)
-                .addParameter("world", world)
-                .executeScalar(Integer.class);
+                    .addParameter("x", x)
+                    .addParameter("y", y)
+                    .addParameter("z", z)
+                    .addParameter("world", world)
+                    .executeScalar(Integer.class);
             return count != null && count > 0;
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при проверке существования блока: " + e.getMessage());
@@ -148,70 +147,56 @@ public class DatabaseManager {
     }
 
     public String getBlockPlacedBy(int x, int y, int z, String world) {
-        if (database == null) {
-            return null;
-        }
+        if (!available) return null;
 
         String sql = "SELECT placed_by FROM blocks WHERE x = :x AND y = :y AND z = :z AND world = :world";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             return connection.createQuery(sql)
-                .addParameter("x", x)
-                .addParameter("y", y)
-                .addParameter("z", z)
-                .addParameter("world", world)
-                .executeScalar(String.class);
+                    .addParameter("x", x)
+                    .addParameter("y", y)
+                    .addParameter("z", z)
+                    .addParameter("world", world)
+                    .executeScalar(String.class);
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при получении информации о блоке: " + e.getMessage());
         }
         return null;
     }
 
-    // Методы для работы с регионами
+    // ===== Регионы =====
+
     public void saveRegion(String regionKey, String owner, int x, int y, int z, String world, int radius) {
-        if (database == null) {
-            return;
-        }
+        if (!available) return;
 
         String sql = "INSERT OR REPLACE INTO regions (region_key, owner, x, y, z, world, radius) VALUES (:regionKey, :owner, :x, :y, :z, :world, :radius)";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             connection.createQuery(sql)
-                .addParameter("regionKey", regionKey)
-                .addParameter("owner", owner)
-                .addParameter("x", x)
-                .addParameter("y", y)
-                .addParameter("z", z)
-                .addParameter("world", world)
-                .addParameter("radius", radius)
-                .executeUpdate();
+                    .addParameter("regionKey", regionKey)
+                    .addParameter("owner", owner)
+                    .addParameter("x", x)
+                    .addParameter("y", y)
+                    .addParameter("z", z)
+                    .addParameter("world", world)
+                    .addParameter("radius", radius)
+                    .executeUpdate();
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при сохранении региона: " + e.getMessage());
         }
     }
 
     public void removeRegion(String regionKey) {
-        if (database == null) {
-            return;
-        }
+        if (!available) return;
 
-        // Сначала удаляем участников региона (иначе останутся висячие записи,
-        // т.к. SQLite по умолчанию не включает PRAGMA foreign_keys)
-        String deleteMembersSql = "DELETE FROM region_members WHERE region_key = :regionKey";
-        try (Connection connection = database.openConnection()) {
-            connection.createQuery(deleteMembersSql)
-                .addParameter("regionKey", regionKey)
-                .executeUpdate();
-        } catch (Exception e) {
-            plugin.getLogger().error("Ошибка при удалении участников региона: " + e.getMessage());
-        }
+        try (Connection connection = sql2o.open()) {
+            connection.createQuery("DELETE FROM region_members WHERE region_key = :regionKey")
+                    .addParameter("regionKey", regionKey)
+                    .executeUpdate();
 
-        // Затем сам регион
-        String sql = "DELETE FROM regions WHERE region_key = :regionKey";
-        try (Connection connection = database.openConnection()) {
-            connection.createQuery(sql)
-                .addParameter("regionKey", regionKey)
-                .executeUpdate();
+            connection.createQuery("DELETE FROM regions WHERE region_key = :regionKey")
+                    .addParameter("regionKey", regionKey)
+                    .executeUpdate();
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при удалении региона: " + e.getMessage());
         }
@@ -219,14 +204,11 @@ public class DatabaseManager {
 
     public List<Region> loadAllRegions() {
         List<Region> regions = new ArrayList<>();
-
-        if (database == null) {
-            return regions;
-        }
+        if (!available) return regions;
 
         String sql = "SELECT * FROM regions";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             List<org.sql2o.data.Row> rows = connection.createQuery(sql).executeAndFetchTable().rows();
 
             for (org.sql2o.data.Row row : rows) {
@@ -238,11 +220,8 @@ public class DatabaseManager {
                 String world = row.getString("world");
                 int radius = row.getInteger("radius");
 
-                // Загружаем участников региона
                 List<String> members = loadRegionMembers(regionKey);
-
-                Region region = new Region(owner, x, y, z, world, radius, members);
-                regions.add(region);
+                regions.add(new Region(owner, x, y, z, world, radius, members));
             }
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при загрузке регионов: " + e.getMessage());
@@ -252,29 +231,19 @@ public class DatabaseManager {
     }
 
     public void saveRegionMembers(String regionKey, List<String> members) {
-        if (database == null) {
-            return;
-        }
+        if (!available) return;
 
-        // Сначала удаляем всех участников
-        String deleteSql = "DELETE FROM region_members WHERE region_key = :regionKey";
-        try (Connection connection = database.openConnection()) {
-            connection.createQuery(deleteSql)
-                .addParameter("regionKey", regionKey)
-                .executeUpdate();
-        } catch (Exception e) {
-            plugin.getLogger().error("Ошибка при удалении участников региона: " + e.getMessage());
-            return;
-        }
+        try (Connection connection = sql2o.open()) {
+            connection.createQuery("DELETE FROM region_members WHERE region_key = :regionKey")
+                    .addParameter("regionKey", regionKey)
+                    .executeUpdate();
 
-        // Добавляем новых участников
-        String insertSql = "INSERT INTO region_members (region_key, member_name) VALUES (:regionKey, :memberName)";
-        try (Connection connection = database.openConnection()) {
+            String insertSql = "INSERT INTO region_members (region_key, member_name) VALUES (:regionKey, :memberName)";
             for (String member : members) {
                 connection.createQuery(insertSql)
-                    .addParameter("regionKey", regionKey)
-                    .addParameter("memberName", member)
-                    .executeUpdate();
+                        .addParameter("regionKey", regionKey)
+                        .addParameter("memberName", member)
+                        .executeUpdate();
             }
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при сохранении участников региона: " + e.getMessage());
@@ -283,18 +252,14 @@ public class DatabaseManager {
 
     private List<String> loadRegionMembers(String regionKey) {
         List<String> members = new ArrayList<>();
-
-        if (database == null) {
-            return members;
-        }
+        if (!available) return members;
 
         String sql = "SELECT member_name FROM region_members WHERE region_key = :regionKey";
 
-        try (Connection connection = database.openConnection()) {
-            List<String> memberList = connection.createQuery(sql)
-                .addParameter("regionKey", regionKey)
-                .executeScalarList(String.class);
-            members.addAll(memberList);
+        try (Connection connection = sql2o.open()) {
+            members.addAll(connection.createQuery(sql)
+                    .addParameter("regionKey", regionKey)
+                    .executeScalarList(String.class));
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при загрузке участников региона: " + e.getMessage());
         }
@@ -302,33 +267,30 @@ public class DatabaseManager {
         return members;
     }
 
-    // Дополнительные методы для работы с блоками
+    // ===== Блоки: доп. методы =====
+
     public List<BlockInfo> getBlocksInWorld(String world) {
         List<BlockInfo> blocks = new ArrayList<>();
-
-        if (database == null) {
-            return blocks;
-        }
+        if (!available) return blocks;
 
         String sql = "SELECT * FROM blocks WHERE world = :world";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             List<org.sql2o.data.Row> rows = connection.createQuery(sql)
-                .addParameter("world", world)
-                .executeAndFetchTable().rows();
+                    .addParameter("world", world)
+                    .executeAndFetchTable().rows();
 
             for (org.sql2o.data.Row row : rows) {
-                BlockInfo blockInfo = new BlockInfo(
-                    row.getInteger("x"),
-                    row.getInteger("y"),
-                    row.getInteger("z"),
-                    row.getString("world"),
-                    row.getString("block_id"),
-                    row.getInteger("block_data"),
-                    row.getString("placed_by"),
-                    row.getLong("placed_time")
-                );
-                blocks.add(blockInfo);
+                blocks.add(new BlockInfo(
+                        row.getInteger("x"),
+                        row.getInteger("y"),
+                        row.getInteger("z"),
+                        row.getString("world"),
+                        row.getString("block_id"),
+                        row.getInteger("block_data"),
+                        row.getString("placed_by"),
+                        row.getLong("placed_time")
+                ));
             }
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при получении блоков в мире: " + e.getMessage());
@@ -339,30 +301,26 @@ public class DatabaseManager {
 
     public List<BlockInfo> getBlocksByPlayer(String playerName) {
         List<BlockInfo> blocks = new ArrayList<>();
-
-        if (database == null) {
-            return blocks;
-        }
+        if (!available) return blocks;
 
         String sql = "SELECT * FROM blocks WHERE placed_by = :placedBy";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             List<org.sql2o.data.Row> rows = connection.createQuery(sql)
-                .addParameter("placedBy", playerName)
-                .executeAndFetchTable().rows();
+                    .addParameter("placedBy", playerName)
+                    .executeAndFetchTable().rows();
 
             for (org.sql2o.data.Row row : rows) {
-                BlockInfo blockInfo = new BlockInfo(
-                    row.getInteger("x"),
-                    row.getInteger("y"),
-                    row.getInteger("z"),
-                    row.getString("world"),
-                    row.getString("block_id"),
-                    row.getInteger("block_data"),
-                    row.getString("placed_by"),
-                    row.getLong("placed_time")
-                );
-                blocks.add(blockInfo);
+                blocks.add(new BlockInfo(
+                        row.getInteger("x"),
+                        row.getInteger("y"),
+                        row.getInteger("z"),
+                        row.getString("world"),
+                        row.getString("block_id"),
+                        row.getInteger("block_data"),
+                        row.getString("placed_by"),
+                        row.getLong("placed_time")
+                ));
             }
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при получении блоков игрока: " + e.getMessage());
@@ -372,16 +330,14 @@ public class DatabaseManager {
     }
 
     public int getBlockCountInWorld(String world) {
-        if (database == null) {
-            return 0;
-        }
+        if (!available) return 0;
 
         String sql = "SELECT COUNT(*) FROM blocks WHERE world = :world";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             Integer count = connection.createQuery(sql)
-                .addParameter("world", world)
-                .executeScalar(Integer.class);
+                    .addParameter("world", world)
+                    .executeScalar(Integer.class);
             return count != null ? count : 0;
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при подсчете блоков в мире: " + e.getMessage());
@@ -391,16 +347,14 @@ public class DatabaseManager {
     }
 
     public int getBlockCountByPlayer(String playerName) {
-        if (database == null) {
-            return 0;
-        }
+        if (!available) return 0;
 
         String sql = "SELECT COUNT(*) FROM blocks WHERE placed_by = :placedBy";
 
-        try (Connection connection = database.openConnection()) {
+        try (Connection connection = sql2o.open()) {
             Integer count = connection.createQuery(sql)
-                .addParameter("placedBy", playerName)
-                .executeScalar(Integer.class);
+                    .addParameter("placedBy", playerName)
+                    .executeScalar(Integer.class);
             return count != null ? count : 0;
         } catch (Exception e) {
             plugin.getLogger().error("Ошибка при подсчете блоков игрока: " + e.getMessage());
@@ -410,14 +364,13 @@ public class DatabaseManager {
     }
 
     public boolean isSQLiteAvailable() {
-        return database != null;
+        return available;
     }
 
     public void closeConnection() {
-        // DataManager автоматически управляет соединениями
+        // sql2o управляет соединениями сам
     }
 
-    // Класс для хранения информации о блоке
     public static class BlockInfo {
         public final int x, y, z;
         public final String world;
