@@ -1,0 +1,91 @@
+# Настройки защищённых блоков (ID:Damage -> радиус региона)
+# Protected blocks settings (ID:Damage -> region radius)
+protected-blocks:
+  "41:0": 5  # Золотой блок, регион 5x5x5 / Gold block, 5x5x5 region
+  "57:0": 10 # Алмазный блок, регион 10x10x10 / Diamond block, 10x10x10 region
+
+# Максимальное количество регионов по умолчанию
+# Default maximum number of regions
+default-max-regions: 5
+
+# Язык плагина (ru/en)
+# Plugin language (ru/en)
+language: "ru"
+
+# Настраиваемые права для максимального количества регионов
+# Custom permissions for maximum number of regions
+# Формат: "право" -> "максимальное количество" / Format: "permission" -> "maximum number"
+# Пример: bladeprotect.10 -> 10 регионов / Example: bladeprotect.10 -> 10 regions
+custom-permissions:
+  "bladeprotect.10": 10
+  "bladeprotect.20": 20
+  "bladeprotect.50": 50
+  "bladeprotect.100": 100
+
+# Сообщения на русском языке
+# Messages in Russian
+messages-ru:
+  region-created: "&aРегион успешно создан!"
+  region-removed: "&cРегион удалён!"
+  region-overlap: "&cОшибка: Этот регион пересекается с другим!"
+  max-regions-reached: "&cВы достигли максимального количества регионов!"
+  only-players: "&cЭта команда только для игроков!"
+  use-help: "&eИспользуйте /rg help для списка команд!"
+  add-usage: "&eИспользование: /rg add <ник>"
+  del-usage: "&eИспользование: /rg del <ник>"
+  not-owner: "&cВы не владелец этого региона!"
+  member-added: "&aИгрок {player} добавлен в регион!"
+  member-removed: "&cИгрок {player} удалён из региона!"
+  member-already-added: "&cИгрок уже добавлен в регион!"
+  member-not-found: "&cИгрок не найден в списке региона!"
+  no-region: "&eВы не находитесь в регионе!"
+  region-info: "&eИнформация о регионе:\n&fВладелец: &a{owner}\n&fКоординаты: &b{x}, {y}, {z}\n&fМир: &b{world}\n&fРадиус: &b{radius}\n&fУчастники: &b{members}"
+  help: |
+    &a=== BladeProtect - Справка ===
+    &e/rg add <имя_игрока> &7- Добавить игрока в регион
+    &e/rg del <имя_игрока> &7- Удалить игрока из региона
+    &e/rg info &7- Информация о текущем регионе
+    &e/rg toggle &7- Включить/выключить приват блоков
+    &e/rg help &7- Показать эту справку
+  no-break-permission: "&cВы не можете ломать блоки в регионе игрока {owner}!"
+  no-interact-chest: "&cВы не можете открывать сундуки в регионе игрока {owner}!"
+  no-interact-furnace: "&cВы не можете открывать печки в регионе игрока {owner}!"
+  no-interact-generic: "&cВы не можете взаимодействовать с этим в регионе игрока {owner}!"
+  enter-region: "&eВы вошли в регион игрока {owner}!"
+  exit-region: "&eВы вышли из региона игрока {owner}!"
+  toggle-enabled: "&aПриват блоков включен! Теперь размещаемые блоки будут защищены."
+  toggle-disabled: "&cПриват блоков отключен! Теперь размещаемые блоки НЕ будут защищены."
+
+# Messages in English
+# Сообщения на английском языке
+messages-en:
+  region-created: "&aRegion successfully created!"
+  region-removed: "&cRegion removed!"
+  region-overlap: "&cError: This region overlaps with another!"
+  max-regions-reached: "&cYou have reached the maximum number of regions!"
+  only-players: "&cThis command is for players only!"
+  use-help: "&eUse /rg help for command list!"
+  add-usage: "&eUsage: /rg add <nickname>"
+  del-usage: "&eUsage: /rg del <nickname>"
+  not-owner: "&cYou are not the owner of this region!"
+  member-added: "&aPlayer {player} added to region!"
+  member-removed: "&cPlayer {player} removed from region!"
+  member-already-added: "&cPlayer is already added to region!"
+  member-not-found: "&cPlayer not found in region list!"
+  no-region: "&eYou are not in a region!"
+  region-info: "&eRegion information:\n&fOwner: &a{owner}\n&fCoordinates: &b{x}, {y}, {z}\n&fWorld: &b{world}\n&fRadius: &b{radius}\n&fMembers: &b{members}"
+  help: |
+    &a=== BladeProtect - Help ===
+    &e/rg add <player_name> &7- Add player to region
+    &e/rg del <player_name> &7- Remove player from region
+    &e/rg info &7- Information about current region
+    &e/rg toggle &7- Enable/disable block protection
+    &e/rg help &7- Show this help
+  no-break-permission: "&cYou cannot break blocks in {owner}'s region!"
+  no-interact-chest: "&cYou cannot open chests in {owner}'s region!"
+  no-interact-furnace: "&cYou cannot open furnaces in {owner}'s region!"
+  no-interact-generic: "&cYou cannot interact with this in {owner}'s region!"
+  enter-region: "&eYou entered {owner}'s region!"
+  exit-region: "&eYou left {owner}'s region!"
+  toggle-enabled: "&aBlock protection enabled! Now placed blocks will be protected."
+  toggle-disabled: "&cBlock protection disabled! Now placed blocks will NOT be protected."

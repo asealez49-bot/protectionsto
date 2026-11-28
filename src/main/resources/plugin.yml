@@ -1,0 +1,16 @@
+name: BladeProtect
+main: usa.liez.BladeProtect
+version: 1.0.0
+api: [1.0.0]
+author: Liez
+commands:
+  rg:
+    description: Управление регионами BladeProtect
+    usage: /rg <add|del|info|help>
+permissions:
+  bladeprotect.max.unlimited:
+    description: Позволяет иметь неограниченное количество регионов
+    default: op
+  bladeprotect.max.*:
+    description: Устанавливает максимальное количество регионов
+    default: false
