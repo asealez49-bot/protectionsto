@@ -13,7 +13,9 @@ repositories {
 
 dependencies {
     compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT")
-    implementation("com.github.hteppl:DataManager:2.3.0-SNAPSHOT")
+
+    // вместо DataManager — напрямую
+    implementation("org.sql2o:sql2o:1.6.0")
     implementation("org.xerial:sqlite-jdbc:3.45.3.0")
 
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
