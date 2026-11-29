@@ -25,21 +25,36 @@ public class DatabaseManager {
             }
 
             File dbFile = new File(plugin.getDataFolder(), "bladeprotect.db");
+            plugin.getLogger().info("[BladeProtect] Инициализация БД: " + dbFile.getAbsolutePath());
+
+            // Проверяем, что драйвер SQLite вообще доступен
+            try {
+                Class.forName("org.sqlite.JDBC");
+                plugin.getLogger().info("[BladeProtect] Драйвер SQLite найден.");
+            } catch (ClassNotFoundException e) {
+                plugin.getLogger().error("[BladeProtect] Драйвер SQLite НЕ найден! Проверь, что sqlite-jdbc в jar'е.");
+                return;
+            }
 
             this.sql2o = new Sql2o(
                     "jdbc:sqlite:" + dbFile.getAbsolutePath(),
                     null, null
             );
 
-            createTables();
-            available = true;
+            boolean ok = createTables();
+            if (ok) {
+                available = true;
+                plugin.getLogger().info("[BladeProtect] База данных успешно инициализирована.");
+            } else {
+                plugin.getLogger().error("[BladeProtect] Не удалось создать таблицы. Плагин будет работать без сохранения данных.");
+            }
         } catch (Exception e) {
-            plugin.getLogger().error("Ошибка при инициализации базы данных: " + e.getMessage());
+            plugin.getLogger().error("[BladeProtect] Ошибка при инициализации базы данных: " + e.getMessage());
             e.printStackTrace();
         }
     }
 
-    private void createTables() {
+    private boolean createTables() {
         String createBlocksTable = """
             CREATE TABLE IF NOT EXISTS blocks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -81,10 +96,19 @@ public class DatabaseManager {
 
         try (Connection connection = sql2o.open()) {
             connection.createQuery(createBlocksTable).executeUpdate();
+            plugin.getLogger().info("[BladeProtect] Таблица blocks создана/проверена.");
+
             connection.createQuery(createRegionsTable).executeUpdate();
+            plugin.getLogger().info("[BladeProtect] Таблица regions создана/проверена.");
+
             connection.createQuery(createRegionMembersTable).executeUpdate();
+            plugin.getLogger().info("[BladeProtect] Таблица region_members создана/проверена.");
+
+            return true;
         } catch (Exception e) {
-            plugin.getLogger().error("Ошибка при создании таблиц: " + e.getMessage());
+            plugin.getLogger().error("[BladeProtect] Ошибка при создании таблиц: " + e.getMessage());
+            e.printStackTrace();
+            return false;
         }
     }
 
